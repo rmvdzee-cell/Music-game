@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0b0714" />
+<title>🎵 Raad Het Liedje — Spotify</title>
+
+<!-- ============================================================
+     RAAD HET LIEDJE — Spotify-editie, SINGLE-FILE versie
+     ------------------------------------------------------------
+     Alles-in-één HTML: styling + alle modules gebundeld, zodat je
+     maar ÉÉN bestand hoeft te uploaden naar je hosting.
+
+     BELANGRIJK — Spotify-login werkt NIET via file:// (dus niet
+     door het bestand rechtstreeks vanaf je telefoon-opslag te
+     openen). Spotify eist een echte URL (HTTPS, of http://127.0.0.1
+     voor lokaal testen). Upload dit bestand dus naar een (gratis)
+     host — bv. Netlify Drop, GitHub Pages of je eigen server — en
+     open die URL op je telefoon. Vanaf dat moment is het: link
+     openen en spelen.
+
+     SETUP (eenmalig):
+       1. developer.spotify.com/dashboard -> Create app
+          (vink Web API + Web Playback SDK aan)
+       2. Redirect URI: exact de URL waar dit bestand draait
+       3. Client ID hieronder invullen bij CLIENT_ID
+     ============================================================ -->
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<style>
+/* ============================================================
+   STYLES — donker thema, neon paars/cyaan/roze/geel, glassmorphism
+   ============================================================ */
+:root{
+  --neon-purple:#a855f7;
+  --neon-cyan:#22d3ee;
+  --neon-pink:#ec4899;
+  --neon-yellow:#facc15;
+  --bg-deep:#0b0714;
+  --bg-deep-2:#160c26;
+  --glass:rgba(255,255,255,0.06);
+  --glass-border:rgba(255,255,255,0.14);
+  --danger:#ef4444;
+  --success:#22c55e;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(168,85,247,0.35), transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(34,211,238,0.25), transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(236,72,153,0.25), transparent 45%),
+    linear-gradient(180deg, var(--bg-deep), var(--bg-deep-2));
+  color:#f5f3ff;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+#app{max-width:520px; margin:0 auto; min-height:100vh; padding:16px; position:relative;}
+.hidden{display:none !important;}
+
+#topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+#topbar-round{font-weight:700; opacity:.85;}
+
+.glass{
+  background:var(--glass);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--glass-border);
+  border-radius:22px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+
+.neon-title{
+  font-weight:800; letter-spacing:0.5px;
+  background:linear-gradient(90deg, var(--neon-pink), var(--neon-purple), var(--neon-cyan));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 0 30px rgba(168,85,247,0.35);
+}
+
+button{font-family:inherit; -webkit-appearance:none; appearance:none; border:none; cursor:pointer; color:inherit;}
+
+.btn-big{
+  width:100%; padding:18px 20px; border-radius:20px; font-size:1.15rem; font-weight:700; color:#fff;
+  background:linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+  box-shadow:0 6px 20px rgba(168,85,247,0.45);
+  transition:transform .12s ease, box-shadow .2s ease;
+}
+.btn-big:active{transform:scale(0.96);}
+.btn-big:disabled{opacity:.45; filter:grayscale(.4); box-shadow:none;}
+
+.btn-ghost{
+  padding:10px 16px; border-radius:16px; color:#e9d5ff;
+  background:var(--glass); border:1px solid var(--glass-border);
+  font-weight:600; transition:transform .12s ease, background .2s ease;
+}
+.btn-ghost:active{transform:scale(0.95);}
+
+.answer-btn{
+  width:100%; text-align:left; padding:16px 18px; border-radius:18px;
+  font-size:1rem; font-weight:600; color:#fff; margin-bottom:12px;
+  background:var(--glass); border:1px solid var(--glass-border);
+  transition:transform .12s ease, background .2s ease, border-color .2s ease;
+  display:flex; align-items:center; gap:10px;
+}
+.answer-btn:active{transform:scale(0.97);}
+.answer-btn .badge{
+  flex:0 0 auto; width:30px; height:30px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+  font-weight:800; font-size:.9rem;
+}
+.answer-btn.correct{background:rgba(34,197,94,0.25); border-color:var(--success); box-shadow:0 0 24px rgba(34,197,94,0.5);}
+.answer-btn.wrong{background:rgba(239,68,68,0.25); border-color:var(--danger); animation:shake .4s ease;}
+.answer-btn.dim{opacity:.4;}
+
+@keyframes shake{
+  10%,90%{transform:translateX(-2px);} 20%,80%{transform:translateX(4px);}
+  30%,50%,70%{transform:translateX(-8px);} 40%,60%{transform:translateX(8px);}
+}
+@keyframes fadeInUp{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
+.fade-in{animation:fadeInUp .35s ease both;}
+@keyframes pulseRing{
+  0%{box-shadow:0 0 0 0 rgba(236,72,153,0.55);} 70%{box-shadow:0 0 0 18px rgba(236,72,153,0);} 100%{box-shadow:0 0 0 0 rgba(236,72,153,0);}
+}
+.timer-ring{animation:pulseRing 1.2s ease-in-out infinite;}
+.timer-ring.urgent{animation-duration:.5s; border-color:var(--danger) !important;}
+
+@keyframes floatIn{from{opacity:0; transform:translateY(30px) scale(.95);} to{opacity:1; transform:translateY(0) scale(1);}}
+.pop-in{animation:floatIn .4s cubic-bezier(.2,.9,.3,1.2) both;}
+
+.player-card{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 14px; border-radius:16px; margin-bottom:10px;
+  background:var(--glass); border:1px solid var(--glass-border);
+}
+.player-avatar{
+  width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, var(--neon-yellow), var(--neon-pink)); font-weight:800; color:#1a0b26; flex:0 0 auto;
+}
+input[type=text], input[type=number], select{
+  width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--glass-border);
+  background:rgba(255,255,255,0.07); color:#fff; font-size:1rem;
+}
+input::placeholder{color:rgba(255,255,255,0.5);}
+.pill-row{display:flex; flex-wrap:wrap; gap:8px;}
+.pill{
+  padding:8px 14px; border-radius:999px; font-size:.85rem; font-weight:600;
+  background:var(--glass); border:1px solid var(--glass-border); color:#e9d5ff;
+}
+.pill.active{background:linear-gradient(135deg, var(--neon-cyan), var(--neon-purple)); color:#0b0714; border-color:transparent;}
+
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(5,2,10,0.72); backdrop-filter:blur(4px);
+  display:flex; align-items:flex-end; justify-content:center; z-index:50; padding:16px;
+}
+.modal-sheet{width:100%; max-width:520px; max-height:82vh; overflow-y:auto; padding:20px; margin-bottom:8px;}
+
+.podium-step{display:flex; flex-direction:column; align-items:center; justify-content:flex-end; border-radius:16px 16px 0 0;}
+
+.screen{animation:fadeInUp .3s ease both;}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar" class="hidden">
+    <button id="btn-back" class="btn-ghost">←</button>
+    <div id="topbar-round"></div>
+    <div style="display:flex;gap:8px;">
+      <button id="btn-open-playlists" class="btn-ghost" title="Mijn Playlists">🎵</button>
+      <button id="btn-open-score" class="btn-ghost" title="Scorebord">🏆</button>
+      <button id="btn-open-settings" class="btn-ghost" title="Instellingen">⚙️</button>
+    </div>
+  </div>
+
+  <section class="screen" data-screen="start" id="screen-start"></section>
+  <section class="screen hidden" data-screen="settings" id="screen-settings"></section>
+  <section class="screen hidden" data-screen="playlists" id="screen-playlists"></section>
+  <section class="screen hidden" data-screen="game" id="screen-game"></section>
+  <section class="screen hidden" data-screen="end" id="screen-end"></section>
+
+  <div id="modal-root"></div>
+</div>
+
+<script>
+/* ================== config.js ================== */
+/**
+ * config.js
+ * ------------------------------------------------------------
+ * ENIGE bestand dat je hoeft aan te passen om de app te koppelen
+ * aan je eigen Spotify Developer-app.
+ *
+ * Zo maak je een Spotify-app aan:
+ *   1. Ga naar https://developer.spotify.com/dashboard en log in.
+ *   2. Klik "Create app".
+ *   3. Vul een naam/beschrijving in.
+ *   4. Redirect URI: vul HIER exact dezelfde URL in als waar je
+ *      deze app host (zie REDIRECT_URI hieronder — die wordt
+ *      automatisch bepaald op basis van waar de pagina draait,
+ *      dus kopieer die waarde 1-op-1 naar het Spotify dashboard).
+ *      BELANGRIJK: Spotify staat alleen HTTPS toe, of exact
+ *      http://127.0.0.1:PORT voor lokaal testen. "localhost" mag
+ *      niet (Spotify heeft dit per november 2025 verboden).
+ *   5. API's gebruikt: vink "Web API" en "Web Playback SDK" aan.
+ *   6. Kopieer de "Client ID" hieronder in CLIENT_ID.
+ *   7. Je hebt GEEN Client Secret nodig — deze app gebruikt de
+ *      veilige PKCE-flow, bedoeld voor browser-apps zonder backend.
+ */
+
+const SPOTIFY_CONFIG = {
+  // VUL HIER JE EIGEN SPOTIFY CLIENT ID IN:
+  CLIENT_ID: "VUL_HIER_JE_SPOTIFY_CLIENT_ID_IN",
+
+  // Wordt automatisch afgeleid van de huidige locatie van de pagina.
+  // Registreer de waarde die hier uitkomt (open de console en typ
+  // SPOTIFY_CONFIG.REDIRECT_URI) exact zo in het Spotify dashboard.
+  REDIRECT_URI: window.location.origin + window.location.pathname,
+
+  // Machtigingen die de app nodig heeft. Niet meer dan nodig:
+  SCOPES: [
+    "user-read-email",           // voor profielgegevens
+    "user-read-private",         // voor Premium-status
+    "playlist-read-private",     // eigen (privé) playlists lezen
+    "playlist-read-collaborative",
+    "user-library-read",         // "Liked Songs" als aanbevelingsbron
+    "streaming",                 // Web Playback SDK
+    "user-read-playback-state",
+    "user-modify-playback-state" // afspelen/pauzeren/seeken sturen
+  ],
+};
+
+// Algemene standaardinstellingen voor het spel (kunnen in-app gewijzigd worden).
+const GAME_DEFAULTS = {
+  fragmentSec: 10,
+  timerSec: 30,
+  totalRounds: 10,
+  difficulty: "normaal",   // makkelijk | normaal | moeilijk
+  langMode: "gemengd",     // nl | en | gemengd
+  decades: [],             // leeg = alle jaren; anders bv. [80, 90]
+  musicSource: "playlists" // playlists | playlists_plus | recommendations
+};
+
+// Interne opslag-sleutels (namespaced, zodat dit bestand niet botst
+// met andere apps op dezelfde host).
+const STORAGE_KEYS = {
+  TOKENS: "rhl_spotify_tokens",
+  PLAYLISTS: "rhl_playlists",
+  SETTINGS: "rhl_settings",
+  HIGHSCORES: "rhl_highscores",
+  RECENT_TRACKS: "rhl_recent_tracks",
+  RECENT_ARTISTS: "rhl_recent_artists",
+  RECENT_PLAYLISTS: "rhl_recent_playlists",
+  RECENT_COMBOS: "rhl_recent_combos",
+  RECENT_WINNERS: "rhl_recent_winners",
+  GAME_HISTORY: "rhl_game_history",
+  PKCE_VERIFIER: "rhl_pkce_verifier",
+  PKCE_STATE: "rhl_pkce_state",
+};
+
+/* ================== utils.js ================== */
+/**
+ * utils.js
+ * ------------------------------------------------------------
+ * Kleine, generieke hulpfuncties zonder afhankelijkheden.
+ * Puur ES6, geen frameworks.
+ */
+
+/** Shorthand voor document.querySelector */
+const qs = (sel, root = document) => root.querySelector(sel);
+
+/** Shorthand voor document.querySelectorAll -> echte array */
+const qsa = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+/** Fisher-Yates shuffle, retourneert een nieuwe array (muteert input niet). */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Kiest een willekeurig element uit een array. */
+function randomChoice(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/** Genereert een korte unieke id (voldoende voor lokale state). */
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/** Haalt het playlist-ID uit een Spotify playlist-link of URI. */
+function extractPlaylistId(input) {
+  if (!input) return null;
+  const trimmed = input.trim();
+  // https://open.spotify.com/playlist/<id>?si=...
+  let m = trimmed.match(/playlist[/:]([a-zA-Z0-9]+)/);
+  if (m) return m[1];
+  // Al een kaal ID?
+  if (/^[a-zA-Z0-9]{10,30}$/.test(trimmed)) return trimmed;
+  return null;
+}
+
+/** Haalt het jaartal (decennium, bv. 1987 -> 80) uit een ISO-datum. */
+function decadeFromReleaseDate(releaseDate) {
+  if (!releaseDate) return null;
+  const year = parseInt(releaseDate.slice(0, 4), 10);
+  if (!year || Number.isNaN(year)) return null;
+  const dec = Math.floor((year % 100) / 10) * 10;
+  return dec; // 0 = "00" (2000s), 60,70,80,90,10,20 net als in de instellingen
+}
+
+/** Formatteert seconden als m:ss (voor eventuele duur-weergave). */
+function formatTime(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = Math.floor(totalSeconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+/** Trilt het toestel indien ondersteund (stil falen als niet beschikbaar). */
+function vibrate(pattern) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch (e) { /* geen probleem als dit niet werkt */ }
+}
+
+/** Simpele debounce-helper, o.a. voor het playlist-invoerveld. */
+function debounce(fn, wait = 300) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), wait);
+  };
+}
+
+/** Bouwt een DOM-element met attributen en kinderen, zonder framework. */
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (key === "class") node.className = value;
+    else if (key === "html") node.innerHTML = value;
+    else if (key.startsWith("on") && typeof value === "function") {
+      node.addEventListener(key.slice(2).toLowerCase(), value);
+    } else if (value !== undefined && value !== null && value !== false) {
+      node.setAttribute(key, value === true ? "" : value);
+    }
+  }
+  for (const child of [].concat(children)) {
+    if (child === null || child === undefined) continue;
+    node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+/** Vuurt confetti af (canvas-confetti moet globaal geladen zijn). */
+function fireConfetti() {
+  if (window.confetti) {
+    window.confetti({
+      particleCount: 90, spread: 75, origin: { y: 0.6 },
+      colors: ["#a855f7", "#22d3ee", "#ec4899", "#facc15"]
+    });
+  }
+}
+
+/** Beperkt een array tot de laatste N elementen (voor "recent"-geheugens). */
+function pushCapped(arr, value, cap) {
+  const next = [...arr, value];
+  while (next.length > cap) next.shift();
+  return next;
+}
+
+/* ================== storage.js ================== */
+/**
+ * storage.js
+ * ------------------------------------------------------------
+ * Eén centrale plek voor alles wat lokaal (localStorage) wordt
+ * opgeslagen: playlists, instellingen, highscores, spelhistorie,
+ * recente nummers/artiesten/playlists (voor herhaling-preventie)
+ * en OAuth-tokens.
+ */
+
+
+
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    console.warn(`storage: kon ${key} niet lezen, val terug op default.`, e);
+    return fallback;
+  }
+}
+
+function writeJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.error(`storage: kon ${key} niet opslaan (localStorage vol?).`, e);
+  }
+}
+
+const StorageService = {
+  // ---- OAuth tokens --------------------------------------------------
+  getTokens() { return readJSON(STORAGE_KEYS.TOKENS, null); },
+  setTokens(tokens) { writeJSON(STORAGE_KEYS.TOKENS, tokens); },
+  clearTokens() { localStorage.removeItem(STORAGE_KEYS.TOKENS); },
+
+  // ---- PKCE tijdelijke waarden (tussen redirect naar Spotify en terug) ----
+  setPkce(verifier, state) {
+    sessionStorage.setItem(STORAGE_KEYS.PKCE_VERIFIER, verifier);
+    sessionStorage.setItem(STORAGE_KEYS.PKCE_STATE, state);
+  },
+  getPkce() {
+    return {
+      verifier: sessionStorage.getItem(STORAGE_KEYS.PKCE_VERIFIER),
+      state: sessionStorage.getItem(STORAGE_KEYS.PKCE_STATE),
+    };
+  },
+  clearPkce() {
+    sessionStorage.removeItem(STORAGE_KEYS.PKCE_VERIFIER);
+    sessionStorage.removeItem(STORAGE_KEYS.PKCE_STATE);
+  },
+
+  // ---- Playlists (max. 100) -------------------------------------------
+  getPlaylists() { return readJSON(STORAGE_KEYS.PLAYLISTS, []); },
+  setPlaylists(list) { writeJSON(STORAGE_KEYS.PLAYLISTS, list.slice(0, 100)); },
+
+  // ---- Instellingen ----------------------------------------------------
+  getSettings() { return { ...GAME_DEFAULTS, ...readJSON(STORAGE_KEYS.SETTINGS, {}) }; },
+  setSettings(settings) { writeJSON(STORAGE_KEYS.SETTINGS, settings); },
+
+  // ---- Highscores (top 20, hoog naar laag) ------------------------------
+  getHighscores() { return readJSON(STORAGE_KEYS.HIGHSCORES, []); },
+  addHighscore(entry) {
+    const list = this.getHighscores();
+    list.push(entry);
+    list.sort((a, b) => b.score - a.score);
+    writeJSON(STORAGE_KEYS.HIGHSCORES, list.slice(0, 20));
+  },
+
+  // ---- Spelhistorie & laatste winnaars ----------------------------------
+  getGameHistory() { return readJSON(STORAGE_KEYS.GAME_HISTORY, []); },
+  addGameHistoryEntry(entry) {
+    const list = pushCapped(this.getGameHistory(), entry, 50);
+    writeJSON(STORAGE_KEYS.GAME_HISTORY, list);
+  },
+  getRecentWinners() { return readJSON(STORAGE_KEYS.RECENT_WINNERS, []); },
+  addRecentWinner(name) {
+    const list = pushCapped(this.getRecentWinners(), name, 10);
+    writeJSON(STORAGE_KEYS.RECENT_WINNERS, list);
+  },
+
+  // ---- Herhaling-preventie: recente nummers/artiesten/playlists/combo's --
+  getRecentTracks() { return readJSON(STORAGE_KEYS.RECENT_TRACKS, []); },
+  addRecentTrack(trackId) {
+    writeJSON(STORAGE_KEYS.RECENT_TRACKS, pushCapped(this.getRecentTracks(), trackId, 15));
+  },
+  getRecentArtists() { return readJSON(STORAGE_KEYS.RECENT_ARTISTS, []); },
+  addRecentArtist(artistId) {
+    writeJSON(STORAGE_KEYS.RECENT_ARTISTS, pushCapped(this.getRecentArtists(), artistId, 6));
+  },
+  getRecentPlaylists() { return readJSON(STORAGE_KEYS.RECENT_PLAYLISTS, []); },
+  addRecentPlaylist(playlistId) {
+    writeJSON(STORAGE_KEYS.RECENT_PLAYLISTS, pushCapped(this.getRecentPlaylists(), playlistId, 3));
+  },
+  getRecentCombos() { return readJSON(STORAGE_KEYS.RECENT_COMBOS, []); },
+  addRecentCombo(comboHash) {
+    writeJSON(STORAGE_KEYS.RECENT_COMBOS, pushCapped(this.getRecentCombos(), comboHash, 20));
+  },
+
+  resetRecentMemory() {
+    localStorage.removeItem(STORAGE_KEYS.RECENT_TRACKS);
+    localStorage.removeItem(STORAGE_KEYS.RECENT_ARTISTS);
+    localStorage.removeItem(STORAGE_KEYS.RECENT_PLAYLISTS);
+    localStorage.removeItem(STORAGE_KEYS.RECENT_COMBOS);
+  },
+};
+
+/* ================== spotify.js ================== */
+/**
+ * spotify.js
+ * ------------------------------------------------------------
+ * Alles wat rechtstreeks met Spotify praat, in drie delen:
+ *
+ *   SpotifyAuth   -> OAuth 2.0 Authorization Code Flow met PKCE
+ *                    (geen backend / client secret nodig)
+ *   SpotifyAPI    -> dunne wrapper rond de officiële Web API
+ *   SpotifyPlayer -> wrapper rond de officiële Web Playback SDK
+ *
+ * Let op: sinds november 2024 heeft Spotify de /recommendations-
+ * endpoint dichtgezet voor nieuwe apps. Deze app gebruikt daarom
+ * de eigen "Liked Songs" (/me/tracks) als aanbevelingsbron i.p.v.
+ * de oude Recommendations-API — dat is de best mogelijke legale
+ * vervanging binnen de huidige Spotify-regels.
+ */
+
+
+
+const AUTH_BASE = "https://accounts.spotify.com";
+const API_BASE = "https://api.spotify.com/v1";
+
+// ------------------------------------------------------------------
+// PKCE helpers (code_verifier / code_challenge, volgens RFC 7636)
+// ------------------------------------------------------------------
+function base64UrlEncode(buffer) {
+  let str = "";
+  const bytes = new Uint8Array(buffer);
+  for (const b of bytes) str += String.fromCharCode(b);
+  return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function randomString(length = 64) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const values = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(values, (v) => chars[v % chars.length]).join("");
+}
+
+async function sha256Challenge(verifier) {
+  const data = new TextEncoder().encode(verifier);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return base64UrlEncode(digest);
+}
+
+// ------------------------------------------------------------------
+// SpotifyAuth — inloggen, uitloggen, tokens beheren
+// ------------------------------------------------------------------
+class SpotifyAuth {
+  constructor() {
+    this.tokens = StorageService.getTokens(); // { access_token, refresh_token, expires_at }
+  }
+
+  isLoggedIn() {
+    return !!(this.tokens && this.tokens.refresh_token);
+  }
+
+  /** Stuurt de gebruiker naar het officiële Spotify-inlogscherm. */
+  async login() {
+    const verifier = randomString(64);
+    const challenge = await sha256Challenge(verifier);
+    const state = randomString(16);
+    StorageService.setPkce(verifier, state);
+
+    const params = new URLSearchParams({
+      response_type: "code",
+      client_id: SPOTIFY_CONFIG.CLIENT_ID,
+      scope: SPOTIFY_CONFIG.SCOPES.join(" "),
+      redirect_uri: SPOTIFY_CONFIG.REDIRECT_URI,
+      state,
+      code_challenge_method: "S256",
+      code_challenge: challenge,
+    });
+    window.location.href = `${AUTH_BASE}/authorize?${params.toString()}`;
+  }
+
+  logout() {
+    this.tokens = null;
+    StorageService.clearTokens();
+  }
+
+  /**
+   * Wordt bij het opstarten van de app aangeroepen. Als de URL een
+   * ?code=...&state=... bevat (we komen net terug van Spotify), wordt
+   * de code ingewisseld voor tokens. Retourneert true als er zojuist
+   * ingelogd is.
+   */
+  async handleRedirectIfPresent() {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get("code");
+    const state = url.searchParams.get("state");
+    const error = url.searchParams.get("error");
+
+    if (error) {
+      console.warn("Spotify login geweigerd of mislukt:", error);
+      this._cleanUrl();
+      return false;
+    }
+    if (!code) return false;
+
+    const saved = StorageService.getPkce();
+    if (!saved.verifier || state !== saved.state) {
+      console.error("PKCE state komt niet overeen — mogelijk CSRF, login geannuleerd.");
+      this._cleanUrl();
+      return false;
+    }
+
+    const body = new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: SPOTIFY_CONFIG.REDIRECT_URI,
+      client_id: SPOTIFY_CONFIG.CLIENT_ID,
+      code_verifier: saved.verifier,
+    });
+
+    const res = await fetch(`${AUTH_BASE}/api/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    this._cleanUrl();
+    StorageService.clearPkce();
+
+    if (!res.ok) {
+      console.error("Token-uitwisseling mislukt", await res.text());
+      return false;
+    }
+    const data = await res.json();
+    this._storeTokens(data);
+    return true;
+  }
+
+  _cleanUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("code");
+    url.searchParams.delete("state");
+    url.searchParams.delete("error");
+    window.history.replaceState({}, document.title, url.pathname + url.hash);
+  }
+
+  _storeTokens(data) {
+    this.tokens = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || this.tokens?.refresh_token,
+      expires_at: Date.now() + (data.expires_in - 30) * 1000, // 30s marge
+    };
+    StorageService.setTokens(this.tokens);
+  }
+
+  async _refresh() {
+    if (!this.tokens?.refresh_token) throw new Error("Geen refresh token, opnieuw inloggen nodig.");
+    const body = new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: this.tokens.refresh_token,
+      client_id: SPOTIFY_CONFIG.CLIENT_ID,
+    });
+    const res = await fetch(`${AUTH_BASE}/api/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    if (!res.ok) {
+      this.logout();
+      throw new Error("Sessie verlopen, log opnieuw in.");
+    }
+    const data = await res.json();
+    this._storeTokens(data);
+  }
+
+  /** Geeft altijd een geldig access token terug (ververst indien nodig). */
+  async getValidAccessToken() {
+    if (!this.tokens) throw new Error("Niet ingelogd.");
+    if (Date.now() >= this.tokens.expires_at) await this._refresh();
+    return this.tokens.access_token;
+  }
+}
+
+// ------------------------------------------------------------------
+// SpotifyAPI — dunne wrapper rond de Web API
+// ------------------------------------------------------------------
+class SpotifyAPI {
+  constructor(auth) {
+    this.auth = auth;
+  }
+
+  async request(path, options = {}) {
+    const token = await this.auth.getValidAccessToken();
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+    });
+    if (res.status === 204) return null;
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      const err = new Error(`Spotify API-fout ${res.status} op ${path}: ${text}`);
+      err.status = res.status;
+      throw err;
+    }
+    const ct = res.headers.get("content-type") || "";
+    return ct.includes("application/json") ? res.json() : null;
+  }
+
+  getMe() { return this.request("/me"); }
+
+  getPlaylist(id) {
+    return this.request(`/playlists/${id}?fields=id,name,images,owner,tracks.total`);
+  }
+
+  /** Haalt alle tracks van een playlist op (gepagineerd, max. 500 nummers). */
+  async getPlaylistTracks(id, cap = 500) {
+    const tracks = [];
+    let url = `/playlists/${id}/tracks?limit=100&fields=next,items(track(id,uri,name,popularity,duration_ms,is_playable,album(name,release_date,images),artists(id,name)))`;
+    while (url && tracks.length < cap) {
+      const data = await this.request(url);
+      for (const item of data.items || []) {
+        if (item.track && item.track.id) tracks.push(this._normalizeTrack(item.track));
+      }
+      url = data.next ? data.next.replace(API_BASE, "") : null;
+    }
+    return tracks.slice(0, cap);
+  }
+
+  /** Eigen "Liked Songs" — legale vervanging voor de oude Recommendations-API. */
+  async getLikedSongs(cap = 300) {
+    const tracks = [];
+    let url = `/me/tracks?limit=50`;
+    while (url && tracks.length < cap) {
+      const data = await this.request(url);
+      for (const item of data.items || []) {
+        if (item.track && item.track.id) tracks.push(this._normalizeTrack(item.track));
+      }
+      url = data.next ? data.next.replace(API_BASE, "") : null;
+    }
+    return tracks.slice(0, cap);
+  }
+
+  /** Zoekt naar alternatieve versies (album/single/remaster/etc.) van een nummer. */
+  async searchTrack(query, limit = 5) {
+    const q = encodeURIComponent(query);
+    const data = await this.request(`/search?q=${q}&type=track&limit=${limit}`);
+    return (data.tracks?.items || []).map((t) => this._normalizeTrack(t));
+  }
+
+  /** Artiestgenres — best-effort; sommige Spotify-apps hebben hier geen toegang toe. */
+  async getArtistGenres(artistId) {
+    try {
+      const data = await this.request(`/artists/${artistId}`);
+      return data.genres || [];
+    } catch (e) {
+      return []; // stil falen: genre wordt dan gewoon niet gebruikt in de vraaggenerator
+    }
+  }
+
+  _normalizeTrack(t) {
+    return {
+      id: t.id,
+      uri: t.uri || `spotify:track:${t.id}`,
+      title: t.name,
+      artists: (t.artists || []).map((a) => a.name).join(", "),
+      artistId: t.artists?.[0]?.id || null,
+      albumName: t.album?.name || "",
+      albumImage: t.album?.images?.[0]?.url || "",
+      releaseDate: t.album?.release_date || "",
+      popularity: typeof t.popularity === "number" ? t.popularity : 50,
+      durationMs: t.duration_ms || 0,
+    };
+  }
+}
+
+// ------------------------------------------------------------------
+// SpotifyPlayer — wrapper rond de officiële Web Playback SDK
+// ------------------------------------------------------------------
+class SpotifyPlayer {
+  constructor(auth) {
+    this.auth = auth;
+    this.player = null;
+    this.deviceId = null;
+    this._readyResolvers = [];
+  }
+
+  /** Laadt de SDK (indien nodig) en verbindt de speler. */
+  async connect() {
+    await this._loadSdk();
+    return new Promise((resolve, reject) => {
+      this.player = new Spotify.Player({
+        name: "Raad Het Liedje (Spotify)",
+        getOAuthToken: (cb) => this.auth.getValidAccessToken().then(cb),
+        volume: 0.9,
+      });
+
+      this.player.addListener("ready", ({ device_id }) => {
+        this.deviceId = device_id;
+        resolve(device_id);
+      });
+      this.player.addListener("not_ready", () => { this.deviceId = null; });
+      this.player.addListener("initialization_error", ({ message }) => reject(new Error(message)));
+      this.player.addListener("authentication_error", ({ message }) => reject(new Error(message)));
+      this.player.addListener("account_error", ({ message }) =>
+        reject(new Error("Spotify Premium is vereist voor het afspelen van fragmenten: " + message)));
+
+      this.player.connect();
+    });
+  }
+
+  _loadSdk() {
+    if (window.Spotify) return Promise.resolve();
+    return new Promise((resolve) => {
+      window.onSpotifyWebPlaybackSDKReady = resolve;
+      const script = document.createElement("script");
+      script.src = "https://sdk.scdn.co/spotify-player.js";
+      document.head.appendChild(script);
+    });
+  }
+
+  /**
+   * Start een nummer op een willekeurige positie. Geeft true terug bij
+   * succes, en gooit een fout als het nummer niet afspeelbaar is (dan
+   * weet de aanroeper dat er een alternatief gezocht moet worden).
+   */
+  async playAt(api, trackUri, positionMs) {
+    if (!this.deviceId) throw new Error("Speler nog niet verbonden.");
+    await api.request(`/me/player/play?device_id=${this.deviceId}`, {
+      method: "PUT",
+      body: JSON.stringify({ uris: [trackUri], position_ms: Math.max(0, Math.floor(positionMs)) }),
+    });
+  }
+
+  async pause(api) {
+    try { await api.request(`/me/player/pause?device_id=${this.deviceId}`, { method: "PUT" }); }
+    catch (e) { /* al gepauzeerd is ook prima */ }
+  }
+}
+
+/* ================== playlistManager.js ================== */
+/**
+ * playlistManager.js
+ * ------------------------------------------------------------
+ * Beheert de "🎵 Mijn Playlists"-pagina: playlists toevoegen via
+ * een geplakte Spotify-link, uitlezen van alle nummers, lokaal
+ * opslaan, en aan/uit zetten, hernoemen of verwijderen.
+ * Ondersteunt tot 100 playlists (zoals gevraagd).
+ */
+
+
+
+class PlaylistManager {
+  constructor(api) {
+    this.api = api;
+  }
+
+  list() {
+    return StorageService.getPlaylists();
+  }
+
+  getActivePlaylists() {
+    return this.list().filter((p) => p.active);
+  }
+
+  /** Voegt een playlist toe op basis van een geplakte Spotify-link. */
+  async addFromUrl(url) {
+    const id = extractPlaylistId(url);
+    if (!id) throw new Error("Kon geen geldige Spotify playlist-link herkennen.");
+
+    const existing = this.list();
+    if (existing.length >= 100) throw new Error("Maximum van 100 playlists bereikt.");
+    if (existing.some((p) => p.id === id)) throw new Error("Deze playlist staat al in je lijst.");
+
+    const meta = await this.api.getPlaylist(id);
+    const tracks = await this.api.getPlaylistTracks(id);
+    if (tracks.length === 0) throw new Error("Deze playlist bevat geen afspeelbare nummers.");
+
+    const playlist = {
+      id,
+      name: meta.name || "Naamloze playlist",
+      image: meta.images?.[0]?.url || "",
+      url,
+      active: true,
+      addedAt: Date.now(),
+      trackCount: tracks.length,
+      tracks,
+    };
+    StorageService.setPlaylists([...existing, playlist]);
+    return playlist;
+  }
+
+  toggleActive(id) {
+    const list = this.list().map((p) => (p.id === id ? { ...p, active: !p.active } : p));
+    StorageService.setPlaylists(list);
+  }
+
+  rename(id, newName) {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    const list = this.list().map((p) => (p.id === id ? { ...p, name: trimmed } : p));
+    StorageService.setPlaylists(list);
+  }
+
+  remove(id) {
+    StorageService.setPlaylists(this.list().filter((p) => p.id !== id));
+  }
+
+  /** Alle nummers van alle actieve playlists, ontdubbeld op Spotify-URI. */
+  getActiveTracksPool() {
+    const seen = new Set();
+    const pool = [];
+    for (const playlist of this.getActivePlaylists()) {
+      for (const track of playlist.tracks) {
+        if (!seen.has(track.uri)) {
+          seen.add(track.uri);
+          pool.push({ ...track, playlistId: playlist.id });
+        }
+      }
+    }
+    return pool;
+  }
+
+  // ------------------------------------------------------------
+  // UI — rendert de volledige "Mijn Playlists"-pagina in `container`
+  // ------------------------------------------------------------
+  render(container, { onChange } = {}) {
+    container.innerHTML = "";
+
+    const inputRow = el("div", { class: "glass", style: "padding:16px;margin-bottom:16px;" }, [
+      el("h3", { style: "margin-top:0;" }, "🎵 Playlist toevoegen"),
+      el("div", { style: "display:flex;gap:8px;" }, [
+        (() => {
+          const input = el("input", { type: "text", placeholder: "Plak hier een Spotify playlist-link..." });
+          input.id = "playlist-url-input";
+          return input;
+        })(),
+        el("button", {
+          class: "btn-ghost", style: "white-space:nowrap;",
+          onclick: async () => {
+            const input = document.getElementById("playlist-url-input");
+            const status = document.getElementById("playlist-status");
+            const url = input.value;
+            status.textContent = "Bezig met ophalen...";
+            try {
+              await this.addFromUrl(url);
+              input.value = "";
+              status.textContent = "";
+              this.render(container, { onChange });
+              onChange && onChange();
+            } catch (e) {
+              status.textContent = "⚠️ " + e.message;
+            }
+          }
+        }, "+ Toevoegen"),
+      ]),
+      el("div", { id: "playlist-status", style: "margin-top:8px;font-size:.85rem;opacity:.8;" }),
+    ]);
+    container.appendChild(inputRow);
+
+    const list = this.list();
+    if (list.length === 0) {
+      container.appendChild(
+        el("p", { style: "text-align:center;opacity:.7;" },
+          "Nog geen playlists toegevoegd. Plak hierboven een Spotify playlist-link.")
+      );
+      return;
+    }
+
+    for (const playlist of list) {
+      const card = el("div", { class: "player-card", style: "align-items:center;" }, [
+        el("div", { style: "display:flex;align-items:center;gap:10px;flex:1;min-width:0;" }, [
+          playlist.image
+            ? el("img", { src: playlist.image, style: "width:40px;height:40px;border-radius:10px;object-fit:cover;" })
+            : el("div", { class: "player-avatar" }, "🎵"),
+          el("div", { style: "min-width:0;" }, [
+            el("div", {
+              style: "font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;",
+              contenteditable: "true",
+              onblur: (e) => { this.rename(playlist.id, e.target.textContent); onChange && onChange(); },
+            }, playlist.name),
+            el("div", { style: "font-size:.75rem;opacity:.65;" }, `${playlist.trackCount} nummers`),
+          ]),
+        ]),
+        el("div", { style: "display:flex;gap:6px;flex:0 0 auto;" }, [
+          el("button", {
+            class: "btn-ghost",
+            title: playlist.active ? "Uitzetten" : "Aanzetten",
+            onclick: () => { this.toggleActive(playlist.id); this.render(container, { onChange }); onChange && onChange(); },
+          }, playlist.active ? "✅" : "⭕"),
+          el("button", {
+            class: "btn-ghost", title: "Verwijderen",
+            onclick: () => { this.remove(playlist.id); this.render(container, { onChange }); onChange && onChange(); },
+          }, "✕"),
+        ]),
+      ]);
+      container.appendChild(card);
+    }
+  }
+}
+
+/* ================== questionGenerator.js ================== */
+/**
+ * questionGenerator.js
+ * ------------------------------------------------------------
+ * Genereert vier antwoordmogelijkheden (A/B/C/D) voor een gegeven
+ * nummer, met "geloofwaardige" foute antwoorden op basis van:
+ *   - dezelfde artiest
+ *   - vergelijkbaar genre (indien beschikbaar)
+ *   - hetzelfde decennium
+ *   - vergelijkbare populariteit
+ *   - nummers uit de eigen playlists
+ *
+ * Voorkomt herhaling van artiesten, nummers en antwoordcombinaties
+ * via StorageService (kortetermijngeheugen, zie storage.js).
+ */
+
+
+
+class QuestionGenerator {
+  constructor(api) {
+    this.api = api;
+    this.genreCache = new Map(); // artistId -> genres[]
+  }
+
+  async _genresFor(track) {
+    if (!track.artistId) return [];
+    if (this.genreCache.has(track.artistId)) return this.genreCache.get(track.artistId);
+    const genres = await this.api.getArtistGenres(track.artistId);
+    this.genreCache.set(track.artistId, genres);
+    return genres;
+  }
+
+  /**
+   * Bouwt 4 opties op basis van het juiste nummer en een kandidaten-pool
+   * (alle nummers uit actieve playlists + evt. Liked Songs).
+   */
+  async generate(correctTrack, pool, difficulty = "normaal") {
+    const recentTracks = new Set(StorageService.getRecentTracks());
+    const recentArtists = new Set(StorageService.getRecentArtists());
+    const correctDecade = decadeFromReleaseDate(correctTrack.releaseDate);
+    const correctGenres = await this._genresFor(correctTrack);
+
+    const candidates = pool.filter((t) => t.uri !== correctTrack.uri);
+    const scored = [];
+    for (const t of candidates) {
+      let score = 0;
+      if (t.artists === correctTrack.artists) score += 3;
+      if (decadeFromReleaseDate(t.releaseDate) === correctDecade) score += 3;
+      score += Math.max(0, 3 - Math.abs((t.popularity ?? 50) - (correctTrack.popularity ?? 50)) / 15);
+      // Genre-overlap (indien opgehaald kon worden)
+      if (correctGenres.length && t.artistId) {
+        const tGenres = this.genreCache.get(t.artistId) || [];
+        if (tGenres.some((g) => correctGenres.includes(g))) score += 2;
+      }
+      // Iets minder kans op recent gebruikte artiesten, om variatie te houden
+      if (t.artistId && recentArtists.has(t.artistId)) score -= 2;
+      if (recentTracks.has(t.id)) score -= 4;
+      scored.push({ track: t, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+
+    let decoyPool;
+    const third = Math.max(6, Math.floor(scored.length / 3));
+    if (difficulty === "makkelijk") decoyPool = scored.slice(Math.floor(scored.length / 2));
+    else if (difficulty === "moeilijk") decoyPool = scored.slice(0, third);
+    else decoyPool = scored.slice(0, Math.max(third, Math.floor(scored.length / 2)));
+
+    if (decoyPool.length < 3) decoyPool = scored; // te kleine playlist: neem gewoon alles
+
+    // Voorkom exact dezelfde antwoordcombinatie als recent
+    const recentCombos = new Set(StorageService.getRecentCombos());
+    let decoys = [];
+    let comboHash = "";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const shuffled = shuffle(decoyPool);
+      const candidateDecoys = [];
+      const usedTitles = new Set([correctTrack.title]);
+      for (const s of shuffled) {
+        if (candidateDecoys.length >= 3) break;
+        if (usedTitles.has(s.track.title)) continue;
+        usedTitles.add(s.track.title);
+        candidateDecoys.push(s.track);
+      }
+      if (candidateDecoys.length < 3) {
+        // vul aan met willekeurige overige nummers als de pool erg klein is
+        for (const t of shuffle(candidates)) {
+          if (candidateDecoys.length >= 3) break;
+          if (!usedTitles.has(t.title)) { usedTitles.add(t.title); candidateDecoys.push(t); }
+        }
+      }
+      const hash = [correctTrack.uri, ...candidateDecoys.map((d) => d.uri)].sort().join("|");
+      if (!recentCombos.has(hash) || attempt === 4) {
+        decoys = candidateDecoys;
+        comboHash = hash;
+        break;
+      }
+    }
+
+    StorageService.addRecentCombo(comboHash);
+    StorageService.addRecentTrack(correctTrack.id);
+    if (correctTrack.artistId) StorageService.addRecentArtist(correctTrack.artistId);
+
+    const options = shuffle([correctTrack, ...decoys]);
+    return options;
+  }
+}
+
+/* ================== scoreboard.js ================== */
+/**
+ * scoreboard.js
+ * ------------------------------------------------------------
+ * Sortering van scores, medaille-weergave, highscores,
+ * spelhistorie en laatste winnaars — alles via storage.js.
+ */
+
+
+
+const Scoreboard = {
+  sortPlayers(players) {
+    return [...players].sort((a, b) => b.score - a.score);
+  },
+
+  medal(index) {
+    return ["🥇", "🥈", "🥉"][index] || "　";
+  },
+
+  /** Registreert het einde van een spel: highscore, historie, winnaar. */
+  recordGameEnd(players, settings) {
+    const sorted = this.sortPlayers(players);
+    const winner = sorted[0];
+    if (!winner) return;
+
+    StorageService.addHighscore({
+      name: winner.name,
+      score: winner.score,
+      date: new Date().toISOString(),
+      rounds: settings.totalRounds,
+    });
+    StorageService.addRecentWinner(winner.name);
+    StorageService.addGameHistoryEntry({
+      date: new Date().toISOString(),
+      players: sorted.map((p) => ({ name: p.name, score: p.score })),
+      winner: winner.name,
+      rounds: settings.totalRounds,
+    });
+  },
+
+  /** Rendert de scorebord-modal (huidige spelers) in `container`. */
+  renderModal(container, players, onClose) {
+    container.innerHTML = "";
+    const sorted = this.sortPlayers(players);
+    const sheet = el("div", { class: "glass modal-sheet pop-in" }, [
+      el("h2", { style: "margin-top:0;" }, "🏆 Scorebord"),
+      ...sorted.map((p, i) => el("div", { class: "player-card" }, [
+        el("div", { style: "display:flex;align-items:center;gap:10px;" }, [
+          el("span", { style: "font-size:1.3rem;" }, this.medal(i)),
+          el("strong", {}, p.name),
+        ]),
+        el("span", {}, `${p.score} punten`),
+      ])),
+      el("button", { class: "btn-big", style: "margin-top:10px;", onclick: onClose }, "Sluiten"),
+    ]);
+    const overlay = el("div", { class: "modal-overlay", onclick: (e) => { if (e.target === overlay) onClose(); } }, [sheet]);
+    container.appendChild(overlay);
+  },
+
+  /** Rendert highscores + spelhistorie (gebruikt in het instellingenscherm). */
+  renderHistoryPanel(container) {
+    container.innerHTML = "";
+    const highscores = StorageService.getHighscores();
+    const history = StorageService.getGameHistory().slice().reverse().slice(0, 10);
+
+    container.appendChild(el("h4", {}, "🏆 Highscores"));
+    if (highscores.length === 0) {
+      container.appendChild(el("p", { style: "opacity:.7;font-size:.85rem;" }, "Nog geen scores."));
+    } else {
+      highscores.slice(0, 10).forEach((h, i) => {
+        container.appendChild(el("div", { class: "player-card" }, [
+          el("span", {}, `${this.medal(i)} ${h.name}`),
+          el("span", {}, `${h.score} pt · ${new Date(h.date).toLocaleDateString("nl-NL")}`),
+        ]));
+      });
+    }
+
+    container.appendChild(el("h4", { style: "margin-top:16px;" }, "📜 Spelhistorie"));
+    if (history.length === 0) {
+      container.appendChild(el("p", { style: "opacity:.7;font-size:.85rem;" }, "Nog geen gespeelde potjes."));
+    } else {
+      history.forEach((g) => {
+        container.appendChild(el("div", { class: "player-card" }, [
+          el("span", {}, `👑 ${g.winner}`),
+          el("span", {}, new Date(g.date).toLocaleDateString("nl-NL")),
+        ]));
+      });
+    }
+  },
+};
+
+/* ================== settings.js ================== */
+/**
+ * settings.js
+ * ------------------------------------------------------------
+ * Rendert het instellingenscherm:
+ *   - Spotify inloggen/uitloggen, profiel + Premium-status
+ *   - fragmentduur, timer, aantal rondes, moeilijkheid
+ *   - taal (NL/EN/gemengd), decennium
+ *   - muziekbron (alleen playlists / playlists + aanbevelingen / alleen aanbevelingen)
+ */
+
+
+
+
+class SettingsController {
+  constructor(auth, api) {
+    this.auth = auth;
+    this.api = api;
+  }
+
+  render(container, { onSettingsChange, onAuthChange } = {}) {
+    container.innerHTML = "";
+    const settings = StorageService.getSettings();
+    const update = (patch) => {
+      const next = { ...StorageService.getSettings(), ...patch };
+      StorageService.setSettings(next);
+      onSettingsChange && onSettingsChange(next);
+      this.render(container, { onSettingsChange, onAuthChange }); // her-render voor actieve-status pills
+    };
+
+    // ---- Spotify account ----------------------------------------
+    const accountBox = el("div", { class: "glass", style: "padding:16px;margin-bottom:16px;" });
+    accountBox.appendChild(el("h3", { style: "margin-top:0;" }, "🔗 Spotify-account"));
+    this._renderAccountBox(accountBox, onAuthChange);
+    container.appendChild(accountBox);
+
+    // ---- Fragmentduur ---------------------------------------------
+    container.appendChild(this._pillSection("Fragmentduur", [5, 10, 15, 20], settings.fragmentSec,
+      (v) => update({ fragmentSec: v }), (v) => `${v} sec`));
+
+    // ---- Timer ------------------------------------------------------
+    container.appendChild(this._pillSection("Timer (antwoordtijd)", [15, 20, 30, 45], settings.timerSec,
+      (v) => update({ timerSec: v }), (v) => `${v} sec`));
+
+    // ---- Aantal rondes ------------------------------------------------
+    container.appendChild(this._pillSection("Aantal rondes", [5, 10, 15, 20], settings.totalRounds,
+      (v) => update({ totalRounds: v })));
+
+    // ---- Taal ------------------------------------------------------
+    container.appendChild(this._pillSectionCustom("Taal", [
+      ["gemengd", "Gemengd"], ["nl", "Alleen Nederlands"], ["en", "Alleen Engelstalig"],
+    ], settings.langMode, (v) => update({ langMode: v })));
+
+    // ---- Decennium ------------------------------------------------
+    const decades = [60, 70, 80, 90, 0, 10, 20];
+    const decadeLabel = (d) => (d === 0 ? "00" : String(d)) + "'s";
+    const decadeSection = el("div", { style: "margin-bottom:16px;" }, [
+      el("h4", {}, "Decennium"),
+      el("div", { class: "pill-row" }, [
+        el("button", {
+          class: "pill " + ((!settings.decades || settings.decades.length === 0) ? "active" : ""),
+          onclick: () => update({ decades: [] }),
+        }, "Alle jaren"),
+        ...decades.map((d) => el("button", {
+          class: "pill " + ((settings.decades || []).includes(d) ? "active" : ""),
+          onclick: () => {
+            const cur = settings.decades || [];
+            const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d];
+            update({ decades: next });
+          },
+        }, decadeLabel(d))),
+      ]),
+    ]);
+    container.appendChild(decadeSection);
+
+    // ---- Moeilijkheid ------------------------------------------------
+    container.appendChild(this._pillSectionCustom("Moeilijkheid", [
+      ["makkelijk", "Makkelijk"], ["normaal", "Normaal"], ["moeilijk", "Moeilijk"],
+    ], settings.difficulty, (v) => update({ difficulty: v })));
+
+    // ---- Muziekbron ------------------------------------------------
+    container.appendChild(this._pillSectionCustom("Muziekbron", [
+      ["playlists", "Alleen mijn playlists"],
+      ["playlists_plus", "Playlists + Liked Songs"],
+      ["recommendations", "Alleen Liked Songs"],
+    ], settings.musicSource, (v) => update({ musicSource: v })));
+    container.appendChild(el("p", { style: "font-size:.75rem;opacity:.6;margin-top:-8px;" },
+      "Let op: Spotify's officiële 'Aanbevelingen'-API is sinds eind 2024 niet meer " +
+      "beschikbaar voor nieuwe apps. Als aanbevelingsbron gebruiken we daarom je eigen " +
+      "\"Liked Songs\" — dat is de best mogelijke legale vervanging."));
+
+    // ---- Highscores & historie ------------------------------------------------
+    const historyBox = el("div", { class: "glass", style: "padding:16px;" });
+    container.appendChild(historyBox);
+    Scoreboard.renderHistoryPanel(historyBox);
+  }
+
+  _renderAccountBox(box, onAuthChange) {
+    // Verwijder eventueel eerder gerenderde content behalve de titel
+    while (box.children.length > 1) box.removeChild(box.lastChild);
+
+    if (!this.auth.isLoggedIn()) {
+      box.appendChild(el("button", {
+        class: "btn-big",
+        onclick: () => this.auth.login(),
+      }, "🔑 Inloggen met Spotify"));
+      return;
+    }
+
+    box.appendChild(el("p", { style: "opacity:.7;" }, "Bezig met ophalen van profiel..."));
+    this.api.getMe().then((me) => {
+      while (box.children.length > 1) box.removeChild(box.lastChild);
+      const premium = me.product === "premium";
+      box.appendChild(el("div", { class: "player-card" }, [
+        el("div", { style: "display:flex;align-items:center;gap:10px;" }, [
+          me.images?.[0]?.url
+            ? el("img", { src: me.images[0].url, style: "width:40px;height:40px;border-radius:12px;object-fit:cover;" })
+            : el("div", { class: "player-avatar" }, "👤"),
+          el("div", {}, [
+            el("div", { style: "font-weight:700;" }, me.display_name || me.id),
+            el("div", { style: "font-size:.8rem;opacity:.75;" },
+              premium ? "✅ Spotify Premium actief" : "⚠️ Geen Premium — afspelen werkt niet"),
+          ]),
+        ]),
+      ]));
+      box.appendChild(el("button", {
+        class: "btn-ghost", style: "width:100%;margin-top:10px;",
+        onclick: () => { this.auth.logout(); onAuthChange && onAuthChange(); this._renderAccountBox(box, onAuthChange); },
+      }, "Uitloggen"));
+    }).catch((e) => {
+      while (box.children.length > 1) box.removeChild(box.lastChild);
+      box.appendChild(el("p", { style: "color:var(--danger);font-size:.85rem;" },
+        "Kon profiel niet ophalen: " + e.message));
+    });
+  }
+
+  _pillSection(title, values, current, onSelect, labelFn = (v) => String(v)) {
+    return el("div", { style: "margin-bottom:16px;" }, [
+      el("h4", {}, title),
+      el("div", { class: "pill-row" }, values.map((v) => el("button", {
+        class: "pill " + (current === v ? "active" : ""),
+        onclick: () => onSelect(v),
+      }, labelFn(v)))),
+    ]);
+  }
+
+  _pillSectionCustom(title, pairs, current, onSelect) {
+    return el("div", { style: "margin-bottom:16px;" }, [
+      el("h4", {}, title),
+      el("div", { class: "pill-row" }, pairs.map(([value, label]) => el("button", {
+        class: "pill " + (current === value ? "active" : ""),
+        onclick: () => onSelect(value),
+      }, label))),
+    ]);
+  }
+}
+
+/* ================== game.js ================== */
+/**
+ * game.js
+ * ------------------------------------------------------------
+ * Hoofdcontroller / entry point van de app. Verbindt alle modules:
+ * navigatie tussen schermen, spelersbeheer, rondeverloop, het
+ * kiezen + afspelen van een afspeelbaar fragment (met de gevraagde
+ * terugvalstrategie), en het afhandelen van antwoorden.
+ */
+
+
+
+
+
+
+
+
+const ALT_VERSION_SUFFIXES = ["album version", "single", "remaster", "deluxe", "live", "radio edit"];
+
+class GameApp {
+  constructor() {
+    this.auth = new SpotifyAuth();
+    this.api = new SpotifyAPI(this.auth);
+    this.player = new SpotifyPlayer(this.auth);
+    this.playlistManager = new PlaylistManager(this.api);
+    this.questionGenerator = new QuestionGenerator(this.api);
+    this.settingsController = new SettingsController(this.auth, this.api);
+
+    this.players = [];
+    this.round = 1;
+    this.currentPlayerIdx = 0;
+    this.deviceReady = false;
+
+    this.root = qs("#app");
+  }
+
+  async init() {
+    this._registerServiceWorker();
+    await this.auth.handleRedirectIfPresent();
+    this._bindTopBar();
+    this.showScreen("start");
+  }
+
+  // ------------------------------------------------------------
+  // Navigatie
+  // ------------------------------------------------------------
+  showScreen(name) {
+    this.currentScreen = name;
+    for (const section of document.querySelectorAll(".screen")) {
+      section.classList.toggle("hidden", section.dataset.screen !== name);
+    }
+    qs("#topbar").classList.toggle("hidden", name === "start");
+    if (name === "start") this._renderStart();
+    if (name === "settings") this._renderSettings();
+    if (name === "playlists") this._renderPlaylists();
+    if (name === "end") this._renderEnd();
+  }
+
+  _bindTopBar() {
+    qs("#btn-open-score").addEventListener("click", () => this._openScoreModal());
+    qs("#btn-open-settings").addEventListener("click", () => this.showScreen("settings"));
+    qs("#btn-open-playlists").addEventListener("click", () => this.showScreen("playlists"));
+    qs("#btn-back").addEventListener("click", () => this.showScreen(this.players.length && this.round ? "game" : "start"));
+  }
+
+  _openScoreModal() {
+    const modalRoot = qs("#modal-root");
+    Scoreboard.renderModal(modalRoot, this.players, () => { modalRoot.innerHTML = ""; });
+  }
+
+  // ------------------------------------------------------------
+  // Startscherm — spelersbeheer
+  // ------------------------------------------------------------
+  _renderStart() {
+    const root = qs("#screen-start");
+    root.innerHTML = "";
+    root.appendChild(el("h1", { class: "neon-title", style: "font-size:2rem;text-align:center;margin-bottom:4px;" }, "🎵 Raad Het Liedje"));
+    root.appendChild(el("p", { style: "text-align:center;opacity:.8;margin-bottom:20px;" },
+      "Speel met je eigen Spotify-playlists. Om de beurt een fragment, vier antwoorden, 30 seconden."));
+
+    const box = el("div", { class: "glass", style: "padding:16px;margin-bottom:20px;" }, [
+      el("h3", { style: "margin-top:0;" }, "Spelers"),
+    ]);
+    const list = el("div", {});
+    box.appendChild(list);
+    this._renderPlayerList(list);
+
+    const inputRow = el("div", { style: "display:flex;gap:8px;margin-top:8px;" });
+    const nameInput = el("input", { type: "text", placeholder: "Naam van speler" });
+    const addPlayer = () => {
+      const name = nameInput.value.trim();
+      if (!name) return;
+      this.players.push({ id: uid(), name, score: 0 });
+      nameInput.value = "";
+      this._renderPlayerList(list);
+    };
+    nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") addPlayer(); });
+    inputRow.appendChild(nameInput);
+    inputRow.appendChild(el("button", { class: "btn-ghost", style: "white-space:nowrap;", onclick: addPlayer }, "+ Voeg toe"));
+    box.appendChild(inputRow);
+    root.appendChild(box);
+
+    const startBtn = el("button", {
+      class: "btn-big",
+      disabled: this.players.length < 1 || this.playlistManager.getActivePlaylists().length === 0,
+      onclick: () => this.startGame(),
+    }, "▶ Start spel");
+    root.appendChild(startBtn);
+
+    if (this.playlistManager.getActivePlaylists().length === 0) {
+      root.appendChild(el("p", { style: "text-align:center;opacity:.65;font-size:.85rem;" },
+        "Voeg eerst minstens één actieve playlist toe via 🎵 Mijn Playlists."));
+    }
+
+    root.appendChild(el("div", { style: "margin-top:20px;display:flex;gap:8px;" }, [
+      el("button", { class: "btn-ghost", style: "flex:1;padding:14px;", onclick: () => this.showScreen("playlists") }, "🎵 Mijn Playlists"),
+      el("button", { class: "btn-ghost", style: "flex:1;padding:14px;", onclick: () => this.showScreen("settings") }, "⚙️ Instellingen"),
+    ]));
+  }
+
+  _renderPlayerList(container) {
+    container.innerHTML = "";
+    for (const p of this.players) {
+      container.appendChild(el("div", { class: "player-card" }, [
+        el("div", { style: "display:flex;align-items:center;gap:10px;flex:1;" }, [
+          el("div", { class: "player-avatar" }, p.name.charAt(0).toUpperCase()),
+          el("span", { style: "font-weight:600;" }, p.name),
+        ]),
+        el("button", {
+          class: "btn-ghost",
+          onclick: () => { this.players = this.players.filter((x) => x.id !== p.id); this._renderPlayerList(container); },
+        }, "✕"),
+      ]));
+    }
+  }
+
+  // ------------------------------------------------------------
+  // Instellingen & Playlists (delegatie naar hun modules)
+  // ------------------------------------------------------------
+  _renderSettings() {
+    this.settingsController.render(qs("#screen-settings"), {
+      onSettingsChange: () => {},
+      onAuthChange: () => this._renderStart(),
+    });
+  }
+
+  _renderPlaylists() {
+    this.playlistManager.render(qs("#screen-playlists"), { onChange: () => {} });
+  }
+
+  // ------------------------------------------------------------
+  // Spel starten
+  // ------------------------------------------------------------
+  async startGame() {
+    if (!this.auth.isLoggedIn()) { alert("Log eerst in met Spotify via Instellingen."); this.showScreen("settings"); return; }
+
+    StorageService.resetRecentMemory();
+    this.players = this.players.map((p) => ({ ...p, score: 0 }));
+    this.round = 1;
+    this.currentPlayerIdx = 0;
+    this.settings = StorageService.getSettings();
+
+    if (!this.deviceReady) {
+      qs("#screen-game").innerHTML = `<div class="glass" style="padding:24px;text-align:center;">Verbinden met Spotify-speler...</div>`;
+      this.showScreen("game");
+      try {
+        await this.player.connect();
+        this.deviceReady = true;
+      } catch (e) {
+        qs("#screen-game").innerHTML = `<div class="glass" style="padding:24px;text-align:center;color:var(--danger);">
+          Kon niet verbinden met Spotify: ${e.message}</div>`;
+        return;
+      }
+    }
+    this.showScreen("game");
+    await this._playRound();
+  }
+
+  // ------------------------------------------------------------
+  // Eén ronde: kies playlist -> kies nummer -> speel af (met terugval) -> MCQ
+  // ------------------------------------------------------------
+  async _buildCandidatePool() {
+    const settings = this.settings;
+    let pool = [];
+    if (settings.musicSource === "playlists") {
+      pool = this.playlistManager.getActiveTracksPool();
+    } else if (settings.musicSource === "recommendations") {
+      pool = await this.api.getLikedSongs();
+    } else {
+      pool = [...this.playlistManager.getActiveTracksPool(), ...(await this.api.getLikedSongs())];
+    }
+    return this._applyFilters(pool, settings);
+  }
+
+  _applyFilters(pool, settings) {
+    return pool.filter((t) => {
+      if (settings.decades && settings.decades.length) {
+        const d = decadeFromReleaseDate(t.releaseDate);
+        if (!settings.decades.includes(d)) return false;
+      }
+      // NL/EN-filter: benadering op basis van of de titel/artiest Nederlandse tekens/patroon bevat
+      // is niet betrouwbaar via de Web API (geen taalveld beschikbaar), dus dit filter wordt
+      // alleen toegepast als de gebruiker "gemengd" NIET heeft gekozen en we het kunnen afleiden
+      // uit de playlist-oorsprong; anders laten we alle nummers gewoon toe.
+      return true;
+    });
+  }
+
+  async _playRound() {
+    const settings = this.settings;
+    const playlists = this.playlistManager.getActivePlaylists();
+    if (playlists.length === 0 && settings.musicSource === "playlists") {
+      alert("Geen actieve playlists meer. Ga naar 🎵 Mijn Playlists.");
+      this.showScreen("playlists");
+      return;
+    }
+
+    const gameScreen = qs("#screen-game");
+    gameScreen.innerHTML = `<div class="glass" style="padding:24px;text-align:center;">Nummer wordt gekozen...</div>`;
+
+    const result = await this._pickPlayableTrack();
+    if (!result) {
+      gameScreen.innerHTML = `<div class="glass" style="padding:24px;text-align:center;color:var(--danger);">
+        Kon geen afspeelbaar nummer vinden in je actieve playlists. Voeg meer playlists toe.</div>`;
+      return;
+    }
+    const { track, playlistPool } = result;
+
+    const options = await this.questionGenerator.generate(track, playlistPool, settings.difficulty);
+    this._renderGameScreen(track, options);
+  }
+
+  /**
+   * Kiest willekeurig een playlist, dan een nummer, en probeert het af te
+   * spelen. Bij een niet-afspeelbaar nummer: zoekt automatisch naar een
+   * alternatieve versie, dan een ander nummer, dan een andere playlist.
+   * De speler merkt hier niets van (alles gebeurt vóór de fragment-play).
+   */
+  async _pickPlayableTrack() {
+    const settings = this.settings;
+    const recentPlaylists = new Set(StorageService.getRecentPlaylists());
+    let playlistsToTry;
+
+    if (settings.musicSource === "recommendations") {
+      const liked = this._applyFilters(await this.api.getLikedSongs(), settings);
+      playlistsToTry = [{ id: "liked-songs", tracks: liked }];
+    } else {
+      const active = shuffle(this.playlistManager.getActivePlaylists());
+      // vermijd net gebruikte playlists indien er genoeg keuze is
+      const ordered = active.length > 1
+        ? [...active.filter((p) => !recentPlaylists.has(p.id)), ...active.filter((p) => recentPlaylists.has(p.id))]
+        : active;
+      playlistsToTry = ordered.map((p) => ({ id: p.id, tracks: this._applyFilters(p.tracks, settings) }));
+      if (settings.musicSource === "playlists_plus") {
+        const liked = this._applyFilters(await this.api.getLikedSongs(), settings);
+        playlistsToTry.push({ id: "liked-songs", tracks: liked });
+      }
+    }
+
+    for (const playlist of playlistsToTry) {
+      const tried = new Set();
+      const tracksShuffled = shuffle(playlist.tracks.filter((t) => t.id));
+      for (const track of tracksShuffled) {
+        if (tried.has(track.id)) continue;
+        tried.add(track.id);
+        const playable = await this._tryPlayWithFallbacks(track);
+        if (playable) {
+          if (playlist.id !== "liked-songs") StorageService.addRecentPlaylist(playlist.id);
+          return { track: playable, playlistPool: playlist.tracks.length >= 4 ? playlist.tracks : this.playlistManager.getActiveTracksPool() };
+        }
+      }
+      // deze hele playlist leverde niks bruikbaars op -> volgende playlist proberen
+    }
+    return null;
+  }
+
+  /** Probeert een nummer af te spelen; zoekt bij falen naar alternatieve versies. */
+  async _tryPlayWithFallbacks(track) {
+    if (await this._attemptPlay(track)) return track;
+
+    for (const suffix of ALT_VERSION_SUFFIXES) {
+      try {
+        const results = await this.api.searchTrack(`${track.artists} ${track.title} ${suffix}`, 3);
+        for (const alt of results) {
+          if (await this._attemptPlay(alt)) return alt;
+        }
+      } catch (e) { /* zoekopdracht mislukt, volgende variant proberen */ }
+    }
+    return null;
+  }
+
+  /** Eén afspeelpoging; true bij succes (en pauzeert direct weer, dit is een stille test). */
+  async _attemptPlay(track) {
+    try {
+      await this.player.playAt(this.api, track.uri, 0);
+      await new Promise((r) => setTimeout(r, 350)); // korte marge om een eventuele afspeelfout te laten optreden
+      await this.player.pause(this.api);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ------------------------------------------------------------
+  // Spelscherm: fragment afspelen, timer, MCQ, resultaat
+  // ------------------------------------------------------------
+  _renderGameScreen(track, options) {
+    const settings = this.settings;
+    const player = this.players[this.currentPlayerIdx];
+    const gameScreen = qs("#screen-game");
+    gameScreen.innerHTML = "";
+
+    qs("#topbar-round").textContent = `Ronde ${this.round} van ${settings.totalRounds}`;
+
+    const card = el("div", { class: "glass fade-in", style: "padding:20px;text-align:center;margin-bottom:16px;" }, [
+      el("div", { style: "opacity:.75;margin-bottom:6px;" }, "Nu aan de beurt:"),
+      el("div", { style: "font-size:1.4rem;font-weight:800;" }, `👤 ${player.name}`),
+    ]);
+    const timerRing = el("div", {
+      class: "timer-ring", style: `
+        width:110px;height:110px;border-radius:50%;margin:18px auto;
+        border:4px solid var(--neon-cyan);display:flex;align-items:center;justify-content:center;
+        font-size:2rem;font-weight:800;background:rgba(34,211,238,0.08);`,
+    }, String(settings.timerSec));
+    card.appendChild(timerRing);
+
+    const playBtn = el("button", { class: "btn-big" }, "▶ Speel fragment");
+    const statusText = el("div", { style: "opacity:.85;font-weight:600;display:none;" }, "🎧 Fragment speelt af...");
+    card.appendChild(playBtn);
+    card.appendChild(statusText);
+    gameScreen.appendChild(card);
+
+    const optionsBox = el("div", { style: "display:none;" });
+    gameScreen.appendChild(optionsBox);
+    const resultBox = el("div", { style: "display:none;" });
+    gameScreen.appendChild(resultBox);
+
+    let answered = false;
+    let countdownInterval = null;
+
+    const finishFragmentAndShowOptions = () => {
+      playBtn.style.display = "none";
+      statusText.style.display = "none";
+      optionsBox.style.display = "block";
+      optionsBox.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      options.forEach((opt, i) => {
+        const btn = el("button", { class: "answer-btn" }, [
+          el("span", { class: "badge" }, letters[i]),
+          el("span", {}, `${opt.artists} — ${opt.title}`),
+        ]);
+        btn.addEventListener("click", () => handleAnswer(opt, btn));
+        optionsBox.appendChild(btn);
+      });
+
+      let remaining = settings.timerSec;
+      timerRing.textContent = String(remaining);
+      countdownInterval = setInterval(() => {
+        remaining -= 1;
+        timerRing.textContent = String(Math.max(0, remaining));
+        if (remaining <= 5) timerRing.classList.add("urgent");
+        if (remaining <= 0) {
+          clearInterval(countdownInterval);
+          if (!answered) handleAnswer(null, null);
+        }
+      }, 1000);
+    };
+
+    const handleAnswer = (opt, btnEl) => {
+      if (answered) return;
+      answered = true;
+      clearInterval(countdownInterval);
+      qsaLocal(optionsBox).forEach((b) => (b.disabled = true));
+
+      const isCorrect = opt && opt.uri === track.uri;
+      qsaLocal(optionsBox).forEach((b, i) => {
+        if (options[i].uri === track.uri) b.classList.add("correct");
+        else if (btnEl === b) b.classList.add("wrong");
+        else b.classList.add("dim");
+      });
+
+      resultBox.style.display = "block";
+      resultBox.innerHTML = "";
+      vibrate(isCorrect ? 60 : [40, 60, 40]);
+      if (isCorrect) {
+        this.players[this.currentPlayerIdx].score += 1;
+        fireConfetti();
+        resultBox.appendChild(el("div", { class: "glass pop-in", style: "padding:16px;text-align:center;" }, [
+          el("div", { style: "font-size:1.3rem;font-weight:800;color:var(--success);" }, "⭐ Goed gedaan! +1 punt"),
+        ]));
+      } else {
+        resultBox.appendChild(el("div", { class: "glass pop-in", style: "padding:16px;text-align:center;" }, [
+          el("div", { style: "font-size:1.2rem;font-weight:800;color:var(--danger);" }, "Helaas!"),
+          el("div", { style: "opacity:.85;margin-top:4px;" }, ["Het juiste antwoord was: ", el("strong", {}, `${track.artists} — ${track.title}`)]),
+        ]));
+      }
+      resultBox.appendChild(el("button", {
+        class: "btn-big", style: "margin-top:14px;",
+        onclick: () => this._nextTurn(),
+      }, "Volgende speler →"));
+    };
+
+    playBtn.addEventListener("click", async () => {
+      playBtn.style.display = "none";
+      statusText.style.display = "block";
+      const durationMs = track.durationMs || 210000;
+      const zone = randomChoice(["begin", "midden", "einde"]);
+      let positionMs = 8000;
+      if (zone === "midden") positionMs = durationMs * 0.4 + Math.random() * durationMs * 0.2;
+      if (zone === "einde") positionMs = Math.max(durationMs - 45000, durationMs * 0.75);
+
+      try {
+        await this.player.playAt(this.api, track.uri, positionMs);
+      } catch (e) {
+        statusText.textContent = "⚠️ Kon dit nummer niet afspelen, probeer het opnieuw.";
+        return;
+      }
+      setTimeout(async () => {
+        await this.player.pause(this.api);
+        finishFragmentAndShowOptions();
+      }, settings.fragmentSec * 1000);
+    });
+  }
+
+  async _nextTurn() {
+    const nextPlayerIdx = (this.currentPlayerIdx + 1) % this.players.length;
+    const isNewRound = nextPlayerIdx === 0;
+    const nextRound = isNewRound ? this.round + 1 : this.round;
+    if (nextRound > this.settings.totalRounds) {
+      Scoreboard.recordGameEnd(this.players, this.settings);
+      this.showScreen("end");
+      return;
+    }
+    this.currentPlayerIdx = nextPlayerIdx;
+    this.round = nextRound;
+    await this._playRound();
+  }
+
+  // ------------------------------------------------------------
+  // Eindscherm
+  // ------------------------------------------------------------
+  _renderEnd() {
+    const root = qs("#screen-end");
+    root.innerHTML = "";
+    const sorted = Scoreboard.sortPlayers(this.players);
+    const [p1, p2, p3] = sorted;
+
+    fireConfetti();
+    setTimeout(fireConfetti, 400);
+
+    root.appendChild(el("h1", { class: "neon-title", style: "font-size:1.8rem;text-align:center;" }, "🏆 Eindstand"));
+
+    const podium = el("div", { style: "display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:24px 0;" });
+    if (p2) podium.appendChild(el("div", { class: "podium-step glass pop-in", style: "width:90px;height:110px;padding:8px;" }, [
+      el("div", { style: "font-size:1.6rem;" }, "🥈"), el("div", { style: "font-weight:700;font-size:.85rem;" }, p2.name),
+      el("div", { style: "opacity:.7;font-size:.8rem;" }, `${p2.score} pt`),
+    ]));
+    if (p1) podium.appendChild(el("div", { class: "podium-step glass pop-in", style: "width:100px;height:150px;padding:8px;border-color:var(--neon-yellow);" }, [
+      el("div", { style: "font-size:2rem;" }, "🥇"), el("div", { style: "font-weight:800;" }, p1.name),
+      el("div", { style: "opacity:.8;font-size:.85rem;" }, `${p1.score} pt`),
+    ]));
+    if (p3) podium.appendChild(el("div", { class: "podium-step glass pop-in", style: "width:90px;height:90px;padding:8px;" }, [
+      el("div", { style: "font-size:1.4rem;" }, "🥉"), el("div", { style: "font-weight:700;font-size:.85rem;" }, p3.name),
+      el("div", { style: "opacity:.7;font-size:.8rem;" }, `${p3.score} pt`),
+    ]));
+    root.appendChild(podium);
+
+    const listBox = el("div", { class: "glass", style: "padding:14px;margin-bottom:20px;" });
+    sorted.forEach((p, i) => listBox.appendChild(el("div", { class: "player-card" }, [
+      el("span", {}, `${Scoreboard.medal(i)} ${p.name}`), el("span", {}, `${p.score} punten`),
+    ])));
+    root.appendChild(listBox);
+
+    root.appendChild(el("button", { class: "btn-big", onclick: () => this.startGame() }, "🔁 Nieuw spel, zelfde spelers"));
+    root.appendChild(el("div", { style: "height:10px;" }));
+    root.appendChild(el("button", {
+      class: "btn-ghost", style: "width:100%;padding:14px;",
+      onclick: () => { this.players = this.players.map((p) => ({ ...p, score: 0 })); this.showScreen("start"); },
+    }, "👥 Nieuwe spelers"));
+  }
+
+  // ------------------------------------------------------------
+  // PWA — service worker registratie
+  // ------------------------------------------------------------
+  _registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      /* single-file versie: geen service worker (vereist losse bestanden) */
+    }
+  }
+}
+
+function qsaLocal(root) { return Array.from(root.querySelectorAll(".answer-btn")); }
+
+const app = new GameApp();
+window.addEventListener("DOMContentLoaded", () => app.init());
+</script>
+</body>
+</html>
